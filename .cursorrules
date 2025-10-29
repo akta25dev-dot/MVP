@@ -1,0 +1,116 @@
+# Cursor Rules for Algorand Supply Redistribution MVP
+
+## Code Style
+
+### Type Hints
+
+- All Python functions must include type hints
+- Use `typing` module for complex types (Dict, List, Optional, etc.)
+- Example: `def function(param: str) -> Dict[str, Any]:`
+
+### No Hardcoded Secrets
+
+- Never commit secrets, keys, or mnemonics
+- Use environment variables via `python-dotenv`
+- Read from `.env.local` (gitignored)
+- All sensitive values must come from `os.getenv()`
+
+### Beaker Patterns
+
+- Use `@create`, `@external`, `@internal` decorators appropriately
+- Global state values should use `GlobalStateValue` with proper defaults
+- Box keys: use helper functions like `box_key(req_id)`
+- Authorization: use `Authorize.only_creator()` for admin methods
+- Include descriptive `descr` in state value definitions
+
+### FastAPI Patterns
+
+- Use async endpoints with `async def`
+- Use Pydantic models for request/response validation
+- Include type hints in route parameters
+- Use `HTTPException` for errors with descriptive messages
+- CORS configuration in middleware, not per-endpoint
+
+### Error Handling
+
+- Validate environment variables on startup
+- Use descriptive error messages
+- Include context in exception messages
+- Log errors before raising (when applicable)
+
+## Testing
+
+### Test Skip Patterns
+
+- Use `pytest.skip()` when required env vars are missing
+- Include helpful skip messages explaining what's needed
+- Example: `pytest.skip("Missing DEPLOYER_MNEMONIC in environment")`
+
+### Test Structure
+
+- Group related tests in modules
+- Use fixtures for database setup
+- Mock external dependencies when possible
+- Keep integration tests separate from unit tests
+
+## Documentation
+
+### Function Docstrings
+
+- Add one-line docstrings for public functions
+- Include parameter descriptions for complex functions
+- Document return values when not obvious
+- Include example usage for API endpoints
+
+### Comments
+
+- Explain non-obvious logic
+- Document encoding/decoding operations
+- Clarify blockchain-specific operations (nonces, signatures)
+- Add TODO comments for known limitations
+
+## File Organization
+
+### Imports
+
+- Group imports: stdlib, third-party, local
+- Use absolute imports for local modules
+- Keep imports at top of file
+
+### Module Structure
+
+- One main class/function per module when possible
+- Helper functions below main functions
+- `if __name__ == "__main__":` blocks for CLI entry points
+
+## Security
+
+### Key Management
+
+- Never log private keys or mnemonics
+- Validate key formats before use (length, encoding)
+- Use secure random generation for keys
+- Store keys outside repository
+
+### Transaction Security
+
+- Always validate inputs before signing
+- Check account balances before transaction submission
+- Use appropriate transaction parameters (fees, validity rounds)
+- Handle transaction failures gracefully
+
+## Best Practices
+
+### Code Clarity
+
+- Prefer explicit over implicit
+- Use descriptive variable names
+- Break complex operations into helper functions
+- Keep functions focused (single responsibility)
+
+### Maintainability
+
+- Update documentation when changing behavior
+- Keep dependencies up to date (with testing)
+- Use version pins in requirements.txt for stability
+- Document breaking changes
