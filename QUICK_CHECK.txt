@@ -63,3 +63,4 @@ If you can't see files in your IDE:
 3. Make sure your IDE workspace is pointing to:
    C:\Users\mmohi\Desktop\Akta - lovable
 
+

@@ -1,6 +1,12 @@
 """
 Oracle middleware that reads inventory and produces signed redistribution requests.
 Monitors inventory levels and creates blockchain transactions for oversupply/undersupply.
+
+Financial Feasibility:
+- For oversupply (redistribution out): Only creates requests when financially viable
+  - Calculates: Net Profit = (Expected Revenue) - (Original Cost + Miscellaneous Cost)
+  - Only redistributes if Net Profit >= 0 (break-even or profitable, avoiding losses)
+- For undersupply (request in): Always creates requests (receiving is typically beneficial)
 """
 
 import os
@@ -105,7 +111,8 @@ def run_once(db_path: str = "data.db") -> List[Dict[str, any]]:
     c = conn.cursor()
 
     c.execute("""
-        SELECT kiosk_code, sku, quantity, over_supply_limit, under_supply_limit
+        SELECT kiosk_code, sku, quantity, over_supply_limit, under_supply_limit,
+               acquired_price, suggested_selling_price, miscellaneous_cost
         FROM inventory
     """)
     rows = c.fetchall()
@@ -117,16 +124,43 @@ def run_once(db_path: str = "data.db") -> List[Dict[str, any]]:
         qty = inv["quantity"]
         min_limit = inv["min_limit"]
         max_limit = inv["max_limit"]
+        acquired_price = inv.get("acquired_price", 0)
+        suggested_selling_price = inv.get("suggested_selling_price", 0)
+        miscellaneous_cost = inv.get("miscellaneous_cost", 0)
 
         if qty > max_limit:
-            action = {
-                "sku": inv["sku"],
-                "store_id": inv["store_id"],
-                "qty": qty - max_limit,
-                "action_type": "redistribute_out",
-            }
-            actions.append(action)
+            # Oversupply case: check financial feasibility before redistributing
+            redistributable_qty = qty - max_limit
+            expected_revenue = redistributable_qty * suggested_selling_price
+            original_cost = redistributable_qty * acquired_price
+            total_cost = original_cost + miscellaneous_cost
+            net_profit = expected_revenue - total_cost
+
+            # Only redistribute if financially viable (profitable or break-even, avoiding losses)
+            # Consider it viable if net_profit >= 0 (break-even or profitable)
+            if net_profit >= 0:
+                action = {
+                    "sku": inv["sku"],
+                    "store_id": inv["store_id"],
+                    "qty": redistributable_qty,
+                    "action_type": "redistribute_out",
+                    "net_profit": net_profit,
+                    "expected_revenue": expected_revenue,
+                    "total_cost": total_cost,
+                }
+                actions.append(action)
+                print(
+                    f"✓ {inv['sku']} @ {inv['store_id']}: Oversupply {redistributable_qty} units - "
+                    f"Net profit: {net_profit:.2f} (Revenue: {expected_revenue:.2f}, Cost: {total_cost:.2f})"
+                )
+            else:
+                print(
+                    f"✗ {inv['sku']} @ {inv['store_id']}: Oversupply {redistributable_qty} units - "
+                    f"SKIPPED (Net loss: {net_profit:.2f}, Cost: {total_cost:.2f} > Revenue: {expected_revenue:.2f})"
+                )
         elif qty < min_limit:
+            # Undersupply case: always create request (assuming receiving is always beneficial)
+            # Note: For requests coming in, we typically don't have cost issues
             action = {
                 "sku": inv["sku"],
                 "store_id": inv["store_id"],

@@ -86,3 +86,4 @@ APP_ID=12345678
 - ✅ The file is already in `.gitignore`
 - ✅ Use `.env.example` as a template (it has no secrets)
 - ✅ Each developer should create their own `.env.local`
+
